@@ -16,8 +16,22 @@ export const hero = {
   tagline: "Turning ideas into powerful digital experiences.",
 };
 
+// The large sentence under the hero. "red" marks key words, "image" sets a small picture into the line.
+export const statement: ({ text: string; red?: boolean } | { image: string; portrait?: boolean })[] = [
+  { text: "I" },
+  { image: "/images/zaid.png", portrait: true },
+  { text: "build high-performance" },
+  { text: "websites", red: true },
+  { image: "/images/fisio-desktop.webp" },
+  { text: "with WordPress, custom PHP and Next.js. I help businesses" },
+  { text: "grow", red: true },
+  { image: "/images/skinnuit-desktop.webp" },
+  { text: "by turning complex ideas into clean, user-friendly" },
+  { text: "digital experiences.", red: true },
+];
+
 export const stats = [
-  { value: "3+", label: "Years experience" },
+  { value: "4+", label: "Years experience" },
   { value: "250+", label: "Projects delivered" },
   { value: "120+", label: "Happy clients" },
 ];
@@ -56,14 +70,15 @@ export const projects: Project[] = [
   },
 ];
 
-export const experience = [
-  {
-    role: "Senior Web Developer & UI Architect",
-    company: "DEP LLC",
-    period: "May 2023 - Present",
-    text: "Responsive web applications, core web vitals and faster UI workflows for enterprise clients.",
-  },
-];
+export const experience = {
+  years: "4",
+  role: "Web Team Lead",
+  company: "DEP LLC",
+  logo: "/images/dep-llc.png",
+  place: "US-based company",
+  period: "Current role",
+  text: "I lead the web team, building responsive web applications, improving core web vitals and speeding up UI workflows for enterprise clients.",
+};
 
 export const skills = [
   "WordPress",
@@ -89,6 +104,7 @@ export const processSteps = [
 
 export const navLinks = [
   { label: "Projects", href: "#projects" },
+  { label: "Experience", href: "#experience" },
   { label: "Services", href: "#services" },
   { label: "Why me", href: "#why" },
   { label: "Reviews", href: "#reviews" },

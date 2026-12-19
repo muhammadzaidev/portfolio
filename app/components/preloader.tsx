@@ -31,6 +31,7 @@ export function Preloader() {
     const start = performance.now();
     let loaded = false;
     let level = 0;
+    let last = start;
     let frame = 0;
 
     Promise.race([Promise.all([pageLoaded(), document.fonts.ready]), wait(MAX_MS)]).then(() => {
@@ -40,7 +41,9 @@ export function Preloader() {
     function tick(now: number) {
       const t = Math.min(Math.max(now - start, 0) / MIN_MS, 1);
       const goal = (loaded ? 1 : 0.88) * t * t * (3 - 2 * t);
-      level += (goal - level) * 0.16;
+      // Based on time, not frames, so slow devices do not wait longer.
+      level += (goal - level) * (1 - Math.exp(-Math.max(now - last, 0) / 95));
+      last = now;
       if (goal === 1 && level > 0.99) level = 1;
       box!.style.setProperty("--level", level.toFixed(4));
       for (const counter of counters) counter.textContent = String(Math.round(level * 100));

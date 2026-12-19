@@ -40,13 +40,13 @@ export const metadata: Metadata = {
 };
 
 // Applies a saved theme before the first paint, so the page never flashes the wrong one.
-const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
+const themeScript = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      data-theme="dark"
+      data-theme="light"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
       className={`${instrument.variable} ${bigShoulders.variable} ${signature.variable} antialiased`}

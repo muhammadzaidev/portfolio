@@ -29,12 +29,8 @@
   --keyword: #ff4d46;
   --code: #ff8a80;
   --shade: 0.4;
-  /* Water and the empty letters it fills */
+  /* Step numbers before they fill with water */
   --vessel: #1e0807;
-  --water-1: #ff2a22;
-  --water-2: #b3110d;
-  --water-3: #3a0706;
-  --water-back: #7d0d0a;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -48,10 +44,6 @@
   --code: #9c120e;
   --shade: 0.12;
   --vessel: #e3dcdc;
-  --water-1: #ff2a22;
-  --water-2: #f0241f;
-  --water-3: #ff9d97;
-  --water-back: #ff8f88;
 }
 
 html {
@@ -223,6 +215,21 @@ html:has(.preloader[data-loading]) {
   mask-size: 160px 1200px;
 }
 
+/* Sized by width and height, so the whole sentence always fits on one screen */
+.statement-text {
+  font-size: min(13vw, 6.2svh);
+}
+@media (width >= 40rem) {
+  .statement-text {
+    font-size: min(10.5vw, 7.6svh);
+  }
+}
+@media (width >= 64rem) {
+  .statement-text {
+    font-size: min(6.9vw, 12svh, 112px);
+  }
+}
+
 /* Step numbers, full by default */
 .fill-number {
   color: transparent;
@@ -254,11 +261,11 @@ html:has(.preloader[data-loading]) {
   }
 }
 
-/* Service rows flood with red from the bottom on hover */
+/* Service cards flood with red from the bottom on hover */
 .fill-card {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
 }
 .fill-card::before {
   content: "";
@@ -269,29 +276,19 @@ html:has(.preloader[data-loading]) {
   transform: translateY(101%);
   transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.fill-card:is(:hover, :focus-visible)::before {
-  transform: none;
-}
-
-/* Resting water level of the title, used when nothing is animated */
-.flood-level {
-  transform: translateY(70px);
+/* Only with a real pointer: on touch screens a tap would leave the card flooded */
+@media (hover: hover) {
+  .fill-card:hover::before {
+    transform: none;
+  }
 }
 
 /* Animations. Everything is visible by default: these only run when the
    visitor has not asked for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   /* Hero, on page load */
-  .flood-level {
-    animation:
-      flood 4.5s 0.2s cubic-bezier(0.35, 0.1, 0.25, 1) both,
-      flood-bob 5s 4.7s ease-in-out infinite alternate;
-  }
-  .flood-wave {
-    animation: flood-wave 4s linear infinite;
-  }
-  .flood-wave-back {
-    animation: flood-wave 6.5s linear infinite reverse;
+  .hero-title {
+    animation: fade-in 1.4s 0.1s ease-out both;
   }
   .hero-photo {
     animation: rise 1s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -313,7 +310,7 @@ html:has(.preloader[data-loading]) {
   }
 
   /* Hold the hero until the preloader lifts, then play it from the start */
-  html:has(.preloader[data-loading]) :is(.flood-level, .hero-photo, .hero-stagger > *) {
+  html:has(.preloader[data-loading]) :is(.hero-title, .hero-photo, .hero-stagger > *) {
     animation: none;
   }
   .preloader-water {
@@ -326,7 +323,7 @@ html:has(.preloader[data-loading]) {
     animation: chat-dot 0.9s ease-in-out infinite;
   }
   .footer-wave,
-  .fill-card:is(:hover, :focus-visible)::before {
+  .fill-card:hover::before {
     animation: water-slide 5s linear infinite;
   }
   /* The site preview scrolls itself; pointing at it holds it still */
@@ -367,6 +364,11 @@ html:has(.preloader[data-loading]) {
     .reveal-row > :nth-child(3n + 3) {
       --i: 2;
     }
+    .job-disc {
+      animation: disc-rise linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 45%;
+    }
     /* Hero layers leave at different speeds */
     .drift-title,
     .drift-photo {
@@ -390,13 +392,25 @@ html:has(.preloader[data-loading]) {
       }
     }
 
+    /* The sentence holds still for a little over one screen of scrolling */
     .statement {
+      --pin: min(100svh, 1000px);
+      height: calc(var(--pin) * 2.2);
       view-timeline: --statement block;
     }
-    .statement > span {
+    .statement-pin {
+      position: sticky;
+      top: max(0px, (100svh - var(--pin)) / 2);
+      height: var(--pin);
+    }
+    .statement-word,
+    .statement-image {
       animation: light-up linear both;
       animation-timeline: --statement;
-      animation-range: cover calc(18% + var(--p) * 34%) cover calc(26% + var(--p) * 34%);
+      animation-range: cover calc(20% + var(--p) * 38%) cover calc(25% + var(--p) * 38%);
+    }
+    .statement-image {
+      animation-name: picture-in;
     }
 
     .drift-row {
@@ -440,25 +454,9 @@ html:has(.preloader[data-loading]) {
     transform: translateY(-6px);
   }
 }
-@keyframes flood {
+@keyframes fade-in {
   from {
-    transform: translateY(480px);
-  }
-  to {
-    transform: translateY(50px);
-  }
-}
-@keyframes flood-bob {
-  from {
-    transform: translateY(50px);
-  }
-  to {
-    transform: translateY(110px);
-  }
-}
-@keyframes flood-wave {
-  to {
-    transform: translateX(-500px);
+    opacity: 0;
   }
 }
 @keyframes rise {
@@ -481,6 +479,11 @@ html:has(.preloader[data-loading]) {
     transform: none;
   }
 }
+@keyframes disc-rise {
+  from {
+    transform: translateY(60%) scale(0.6);
+  }
+}
 @keyframes drift {
   to {
     transform: translateY(var(--drift));
@@ -488,7 +491,13 @@ html:has(.preloader[data-loading]) {
 }
 @keyframes light-up {
   from {
-    opacity: 0.18;
+    opacity: 0.16;
+  }
+}
+@keyframes picture-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
   }
 }
 @keyframes slide-row {

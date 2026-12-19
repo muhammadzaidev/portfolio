@@ -39,7 +39,7 @@ Role: ${hero.role}. ${hero.text}
 Numbers: ${stats.map(({ value, label }) => `${value} ${label.toLowerCase()}`).join(", ")}.
 Services: ${services.map(({ title, text }) => `${title}: ${text}`).join(" ")}
 Skills: ${skills.join(", ")}.
-Experience: ${experience.map(({ role, company, period }) => `${role} at ${company}, ${period}`).join("; ")}.
+Experience: ${experience.role} at ${experience.company}, a ${experience.place}. ${experience.period}, for the last ${experience.years} years. ${experience.text}
 Why choose Zaid: ${reasons.map(({ title, text }) => `${title}: ${text}`).join(" ")}
 Process: ${processSteps.map(({ title, text }) => `${title}: ${text}`).join(" ")}
 Projects shown here: ${projects.map(({ title, category, href }) => `${title} (${category}, ${href})`).join("; ")}.

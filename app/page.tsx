@@ -1,13 +1,14 @@
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { ChatBot } from "./components/chat-bot";
-import { FloodTitle } from "./components/flood-title";
+import { HeroTitle } from "./components/hero-title";
 import { Preloader } from "./components/preloader";
 import { ProjectForm } from "./components/project-form";
 import { ReviewSlider } from "./components/review-slider";
 import { SiteNav } from "./components/site-nav";
 import { Icon, Spark } from "./components/svg-icons";
 import {
+  chat,
   contact,
   experience,
   faqs,
@@ -19,6 +20,7 @@ import {
   reasons,
   services,
   skills,
+  statement,
   stats,
 } from "./content";
 
@@ -31,6 +33,7 @@ export default function Home() {
       <main>
         <Statement />
         <Projects />
+        <Experience />
         <Services />
         <Process />
         <WhyMe />
@@ -56,7 +59,7 @@ function Hero() {
     <header id="top" className="relative isolate overflow-clip">
       <div className="relative mx-auto max-w-[1440px] px-5 pt-24 lg:h-[clamp(760px,100svh,1000px)] lg:px-10 lg:pt-0">
         <div className="drift-title absolute inset-x-5 top-24 -z-20 lg:inset-x-10">
-          <FloodTitle text="PORTFOLIO" className="w-full" />
+          <HeroTitle text="PORTFOLIO" className="w-full" />
         </div>
         {/* Darkens the bottom of the letters so the text over them stays readable */}
         <div aria-hidden className="absolute inset-x-0 bottom-0 -z-[15] hidden h-[62%] bg-linear-to-t from-ink from-35% to-transparent lg:block" />
@@ -106,24 +109,48 @@ function Hero() {
   );
 }
 
-/** A paragraph whose words light up one by one while it scrolls past. */
+/** A poster-sized sentence that holds still while its words and pictures light up. */
 function Statement() {
-  const words = hero.text.split(" ");
   const half = Math.ceil(skills.length / 2);
+  type Part = { word: string; red?: boolean } | { image: string; portrait?: boolean };
+  // One entry per word or picture, so each can light up in turn.
+  const parts = statement.flatMap((part): Part[] =>
+    "image" in part ? [part] : part.text.split(" ").map((word) => ({ word, red: part.red })),
+  );
   return (
-    <section aria-label="About me" className="overflow-x-clip py-28 lg:py-44">
-      <div className="shell">
-        <p className="statement max-w-[1100px] text-[clamp(30px,4.7vw,66px)] font-medium leading-[1.14] tracking-[-0.03em]">
-          {words.map((word, i) => (
-            <span key={i} style={{ "--p": i / words.length } as CSSProperties}>
-              {word}{" "}
-            </span>
-          ))}
-        </p>
+    <section aria-label="About me" className="overflow-x-clip pb-28 lg:pb-40">
+      <div className="statement">
+        <div className="statement-pin shell flex items-center pb-6 pt-24">
+          <p className="statement-text font-display font-black uppercase leading-[0.98]">
+            {parts.map((part, i) => {
+              const style = { "--p": i / parts.length } as CSSProperties;
+              return "image" in part ? (
+                <Fragment key={i}>
+                  <span
+                    style={style}
+                    className={`statement-image relative inline-block h-[0.76em] overflow-hidden rounded-full ring-1 ring-fg/20 ${part.portrait ? "w-[1.35em] bg-red" : "w-[1.9em] bg-white"}`}
+                  >
+                    <Image
+                      src={part.image}
+                      alt=""
+                      fill
+                      sizes="300px"
+                      className={`object-cover ${part.portrait ? "object-top" : "object-[50%_8%]"}`}
+                    />
+                  </span>{" "}
+                </Fragment>
+              ) : (
+                <span key={i} style={style} className={`statement-word ${part.red ? "text-red" : ""}`}>
+                  {part.word}{" "}
+                </span>
+              );
+            })}
+          </p>
+        </div>
       </div>
 
       <h2 className="sr-only">Skills</h2>
-      <div className="mt-24 font-display text-[clamp(52px,8vw,124px)] font-black uppercase leading-[0.95] lg:mt-36">
+      <div className="mt-12 font-display text-[clamp(52px,8vw,124px)] font-black uppercase leading-[0.95] lg:mt-16">
         {[skills.slice(0, half), skills.slice(half)].map((row, i) => (
           <ul key={i} className={`drift-row px-5 ${i ? "drift-back text-fg/50" : ""}`}>
             {row.map((skill) => (
@@ -236,32 +263,144 @@ function LivePreview({ desktop, phone }: { desktop: string; phone: string }) {
   );
 }
 
-function Services() {
+/** The current job, in the colours of the company's logo. */
+function Experience() {
+  const { years, role, company, logo, place, period, text } = experience;
   return (
-    <section id="services" className="py-24 lg:py-32">
-      <div className="shell">
-        <BigHeading>
-          What I can <span className="text-red">do for you</span>
-        </BigHeading>
+    <section id="experience" className="shell py-24 lg:py-32">
+      <BigHeading>
+        Work <span className="text-red">experience</span>
+      </BigHeading>
+      <div className="reveal relative isolate mt-14 overflow-clip rounded-[28px] bg-[#1d1030] p-7 text-white lg:mt-20 lg:min-h-[640px] lg:rounded-[40px] lg:p-12">
+        {/* A giant version of the logo's disc rises behind the years */}
+        <div
+          aria-hidden
+          className="job-disc absolute -bottom-[150px] -right-[110px] -z-10 size-[440px] rounded-full bg-linear-to-t from-[#203058] via-[#5c2a68] to-[#b8327f] lg:-bottom-[150px] lg:-right-[90px] lg:size-[700px]"
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+          <div className="flex items-center gap-5">
+            <span className="grid size-20 shrink-0 place-items-center rounded-full bg-white lg:size-28">
+              <Image src={logo} alt={`${company} logo`} width={137} height={136} className="size-[84%]" />
+            </span>
+            <p className="text-lg leading-snug text-white/80">
+              <span className="block text-2xl font-semibold tracking-tight text-white lg:text-3xl">{company}</span>
+              {place}
+            </p>
+          </div>
+          <p className="flex items-center gap-3 text-lg lg:self-start lg:pt-3">
+            <span aria-hidden className="size-2.5 rounded-full bg-[#ff6fb5]" />
+            {period}
+          </p>
+        </div>
+
+        <h3 className="mt-14 font-display text-[clamp(72px,12.5vw,190px)] font-black uppercase leading-[0.85] lg:mt-20 lg:max-w-[5em]">
+          {role}
+        </h3>
+        <p className="mt-7 max-w-[500px] text-lg leading-relaxed text-white/80">{text}</p>
+
+        <p className="mt-16 flex flex-col items-end text-right lg:absolute lg:bottom-12 lg:right-16 lg:mt-0">
+          <span className="font-display text-[190px] font-black leading-[0.78] lg:text-[clamp(300px,27vw,390px)]">{years}</span>
+          <span className="mt-5 text-xl font-medium tracking-tight lg:mt-8 lg:text-2xl">years and counting</span>
+        </p>
       </div>
-      <ul className="service-list mt-14 lg:mt-20">
-        {services.map(({ icon, title, text }) => (
-          <li key={title}>
-            <a href="#start" className="fill-card group block">
-              <span className="shell grid items-center gap-x-10 gap-y-4 py-9 lg:grid-cols-[1.35fr_1fr_auto] lg:py-11">
-                <h3 className="font-display text-[clamp(46px,6.6vw,100px)] font-black uppercase leading-[0.9] transition-transform duration-500 lg:group-hover:translate-x-4">
-                  {title}
-                </h3>
-                <p className="max-w-[440px] text-lg leading-relaxed text-soft transition-colors group-hover:text-white">
-                  {text}
-                </p>
-                <Icon name={icon} className="hidden size-16 text-red transition duration-500 group-hover:-rotate-6 group-hover:text-white lg:block" />
-              </span>
-            </a>
-          </li>
-        ))}
+    </section>
+  );
+}
+
+function Services() {
+  // Each service shows a small picture of the thing itself.
+  const visuals = { browser: <BrowserVisual />, cart: <StoreVisual />, chat: <ChatVisual />, shield: <CareVisual /> };
+  return (
+    <section id="services" className="shell py-24 lg:py-32">
+      <BigHeading>
+        What I can <span className="text-red">do for you</span>
+      </BigHeading>
+      <ul className="mt-14 grid grid-cols-1 gap-5 lg:mt-20 lg:grid-cols-12">
+        {services.map(({ icon, title, text }, i) => {
+          const wide = i % 4 === 0 || i % 4 === 3;
+          return (
+            <li key={title} className={`reveal ${wide ? "lg:col-span-7" : "lg:col-span-5"}`}>
+              <a
+                href="#start"
+                className={`fill-card group flex h-full flex-col rounded-[28px] lg:rounded-[40px] ${i === 0 ? "bg-red text-black" : "bg-surface"}`}
+              >
+                <span className="flex items-start justify-between gap-5 p-7 pb-0 lg:p-10 lg:pb-8">
+                  <span className="transition-colors duration-300 group-hover:text-white">
+                    <h3 className="font-display text-[clamp(44px,4.6vw,76px)] font-black uppercase leading-[0.9]">{title}</h3>
+                    <p className={`mt-4 max-w-[460px] text-lg leading-relaxed transition-colors duration-300 group-hover:text-white ${i === 0 ? "" : "text-soft"}`}>
+                      {text}
+                    </p>
+                  </span>
+                  <span className={`hidden size-12 shrink-0 place-items-center rounded-full transition duration-500 sm:grid group-hover:-rotate-45 group-hover:bg-white group-hover:text-black lg:size-14 ${i === 0 ? "bg-black text-white" : "bg-red text-black"}`}>
+                    <Icon name="arrow" />
+                  </span>
+                </span>
+                <span aria-hidden className={`relative mt-8 block lg:mt-auto lg:h-[330px] ${icon === "chat" ? "h-[330px]" : "h-[270px]"}`}>
+                  {visuals[icon]}
+                </span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </section>
+  );
+}
+
+function BrowserVisual() {
+  return (
+    <span className="absolute inset-x-7 bottom-0 top-2 overflow-clip rounded-t-2xl bg-white shadow-[0_20px_60px_rgb(0_0_0/0.3)] transition duration-700 ease-out group-hover:-translate-y-3 lg:inset-x-10">
+      <span className="flex h-8 items-center gap-1.5 bg-[#171717] px-4">
+        <span className="size-2.5 rounded-full bg-red" />
+        <span className="size-2.5 rounded-full bg-neutral-500" />
+        <span className="size-2.5 rounded-full bg-neutral-600" />
+      </span>
+      <Image src="/images/fisio-desktop.webp" alt="" width={1440} height={3230} sizes="(min-width: 1024px) 720px, 90vw" className="w-full" />
+    </span>
+  );
+}
+
+function StoreVisual() {
+  return (
+    <span className="absolute inset-0 overflow-clip">
+      <span className="absolute left-1/2 top-2 w-[210px] -translate-x-1/2 overflow-clip rounded-[34px] border-[7px] border-[#171717] bg-white transition duration-700 ease-out group-hover:-translate-y-3 lg:w-[250px]">
+        <Image src="/images/skinnuit-phone.webp" alt="" width={780} height={1690} sizes="250px" className="w-full" />
+      </span>
+      <span className="absolute left-[calc(50%+62px)] top-20 grid size-20 place-items-center rounded-full bg-red text-black shadow-[0_16px_40px_rgb(0_0_0/0.3)] transition duration-700 ease-out group-hover:scale-110 lg:left-[calc(50%+82px)] lg:size-24">
+        <Icon name="cart" className="size-9" />
+      </span>
+    </span>
+  );
+}
+
+function ChatVisual() {
+  return (
+    <span className="absolute inset-x-7 bottom-7 flex flex-col gap-3 text-base leading-snug text-fg lg:inset-x-10 lg:bottom-10">
+      <span className="max-w-[88%] self-end rounded-3xl rounded-br-md bg-red px-5 py-3.5 text-black">{chat.suggestions[0]}</span>
+      <span className="max-w-[88%] self-start rounded-3xl rounded-bl-md bg-ink px-5 py-3.5">A standard business site usually takes 1-2 weeks.</span>
+      <span className="max-w-[88%] self-end rounded-3xl rounded-br-md bg-red px-5 py-3.5 text-black">{chat.suggestions[1]}</span>
+      <span className="flex gap-1.5 self-start rounded-3xl rounded-bl-md bg-ink px-5 py-4">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="chat-dot size-2 rounded-full bg-muted" style={{ animationDelay: `${i * 0.15}s` }} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function CareVisual() {
+  return (
+    <span className="absolute inset-x-7 bottom-7 grid gap-3 text-fg lg:inset-x-10 lg:bottom-10">
+      {["Regular updates", "Security checks", "Speed optimization"].map((job) => (
+        <span key={job} className="flex items-center justify-between gap-5 rounded-2xl bg-ink px-5 py-4 text-lg font-medium lg:px-7 lg:py-5 lg:text-xl">
+          {job}
+          <span className="flex h-8 w-14 shrink-0 justify-end rounded-full bg-red p-1">
+            <span className="size-6 rounded-full bg-white" />
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -312,21 +451,7 @@ function WhyMe() {
           </div>
         </div>
 
-        <div className={`${tile} bg-surface lg:col-span-5`}>
-          {experience.map(({ role, company, period, text }) => (
-            <div key={company} className="flex h-full flex-col justify-between gap-10">
-              <p className="text-soft">
-                {company}, {period}
-              </p>
-              <div>
-                <h3 className="text-3xl font-medium leading-[1.15] tracking-tight">{role}</h3>
-                <p className="mt-4 leading-relaxed text-soft">{text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <ul className={`${tile} grid gap-x-10 gap-y-9 bg-surface sm:grid-cols-2 lg:col-span-7`}>
+        <ul className={`${tile} grid gap-x-10 gap-y-9 bg-surface sm:grid-cols-2 lg:col-span-12 lg:grid-cols-4`}>
           {reasons.map(({ title, text }) => (
             <li key={title}>
               <Spark className="twinkle size-6 text-red" />

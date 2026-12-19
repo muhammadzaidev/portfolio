@@ -37,7 +37,7 @@ export function SiteNav() {
         ZAID<span className="text-red">.</span>
       </a>
 
-      <ul className="hidden items-center md:flex">
+      <ul className="hidden items-center lg:flex">
         {navLinks.map(({ label, href }) => (
           <li key={href}>
             <a
@@ -59,7 +59,7 @@ export function SiteNav() {
         <button
           type="button"
           popoverTarget="menu"
-          className="cursor-pointer rounded-full bg-fg/10 px-4 py-2.5 text-sm font-medium md:hidden"
+          className="cursor-pointer rounded-full bg-fg/10 px-4 py-2.5 text-sm font-medium lg:hidden"
         >
           Menu
         </button>
