@@ -6,6 +6,8 @@ export const contact = {
   phone: "+923188484084",
   linkedin: "https://pk.linkedin.com/in/muhammad-zaid-0667a6284",
   location: "Lahore, Pakistan",
+  city: "Lahore",
+  timeZone: "Asia/Karachi", // for the live clock
 };
 
 export const hero = {

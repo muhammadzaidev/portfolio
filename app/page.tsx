@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { ChatBot } from "./components/chat-bot";
 import { HeroTitle } from "./components/hero-title";
+import { LocalTime } from "./components/local-time";
 import { Preloader } from "./components/preloader";
 import { ProjectForm } from "./components/project-form";
 import { ReviewSlider } from "./components/review-slider";
@@ -85,6 +86,12 @@ function Hero() {
           </h1>
           <p className="mt-5 max-w-[340px] text-lg leading-snug text-soft">
             {hero.role}. {hero.tagline}
+          </p>
+          <p className="mt-4 flex items-center gap-2.5 text-soft">
+            <Icon name="clock" className="size-5 text-red" />
+            <span>
+              {contact.city} time <LocalTime className="font-semibold text-fg" />
+            </span>
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
             <a href="#start" className="btn px-7 py-4">
@@ -404,29 +411,143 @@ function CareVisual() {
   );
 }
 
+/** One website, from notes to live. On large screens the window holds still and each stage floods over the last. */
 function Process() {
+  const stages = [
+    { tab: "notes", view: <NotesStage /> },
+    { tab: "wireframe", view: <WireframeStage /> },
+    { tab: "index.html", view: <CodeStage /> },
+    { tab: "skinnuit.com", view: <LiveStage /> },
+  ];
   return (
     <section className="shell py-24 lg:py-32">
       <BigHeading>
         From idea <span className="text-red">to launch</span>
       </BigHeading>
-      <ol className="mt-14 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4">
-        {processSteps.map(({ title, text }, i) => (
-          <li key={title}>
-            {/* The number fills with water as it scrolls into view */}
-            <span
-              aria-hidden
-              className="fill-number block w-fit pr-2 font-display text-[200px] font-black leading-[0.86] lg:text-[clamp(200px,20vw,290px)]"
-              style={{ "--i": i } as CSSProperties}
-            >
-              {i + 1}
-            </span>
-            <h3 className="mt-5 text-2xl font-semibold tracking-tight">{title}</h3>
-            <p className="mt-2 max-w-[280px] leading-relaxed text-soft">{text}</p>
+      <div className="process mt-14 lg:mt-20">
+        <ol className="process-pin grid gap-x-8 gap-y-16 md:grid-cols-2">
+          {processSteps.map(({ title, text }, i) => {
+            const style = { "--i": i } as CSSProperties;
+            return (
+              <li key={title} className="reveal flex flex-col justify-between gap-7">
+                <div className="process-text" style={style}>
+                  <h3 className="process-title flex items-baseline gap-[0.28em] font-display text-[64px] font-black uppercase leading-[0.9]">
+                    <span className="text-red">{i + 1}</span>
+                    {title}
+                  </h3>
+                  <p className="mt-3 max-w-[380px] text-lg leading-snug text-soft">{text}</p>
+                </div>
+                <div
+                  aria-hidden
+                  style={style}
+                  className="process-window @container flex aspect-[1/0.92] min-h-0 flex-col overflow-clip rounded-[22px] bg-[#171717] lg:rounded-[32px]"
+                >
+                  <div className="flex h-10 shrink-0 items-center gap-2 px-5 text-sm text-neutral-300 lg:h-12">
+                    <span className="size-2.5 rounded-full bg-red" />
+                    <span className="size-2.5 rounded-full bg-neutral-500" />
+                    <span className="size-2.5 rounded-full bg-neutral-600" />
+                    <span className="ml-3">{stages[i].tab}</span>
+                  </div>
+                  <div className="relative min-h-0 flex-1 overflow-clip">{stages[i].view}</div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function NotesStage() {
+  return (
+    <div className="flex h-full flex-col justify-evenly bg-red px-[8cqw] py-[4cqw] font-script text-[13.5cqw] leading-[0.95] text-black">
+      <p>Who is it for?</p>
+      <p className="pl-[12cqw]">What must it do?</p>
+      <p>When do we launch?</p>
+    </div>
+  );
+}
+
+/** Drawn over the same spots as the finished page, so the two line up. */
+function WireframeStage() {
+  return (
+    <div className="h-full bg-white">
+      <svg viewBox="0 0 1000 1000" className="w-full font-sans text-[26px] font-medium" fill="none" stroke="#9a9aa1" strokeWidth={2.5}>
+        <path d="M0 34H1000M0 140H1000M0 193H1000M0 630H1000" />
+        <circle cx={107} cy={87} r={34} />
+        <rect x={220} y={68} width={473} height={38} rx={19} />
+        <rect x={769} y={71} width={158} height={32} rx={4} />
+        <path d="M84 167h30M136 167h70M232 167h26M280 167h90M392 167h52M466 167h50M536 167h62" strokeWidth={9} stroke="#c9c9cf" />
+        <rect x={505} y={222} width={420} height={380} rx={6} />
+        <path d="M505 222l420 380M925 222L505 602" strokeWidth={1.5} />
+        <rect x={73} y={324} width={230} height={28} rx={14} />
+        <path d="M73 382h188M73 410h248" strokeWidth={20} stroke="#3c3c42" />
+        <rect x={73} y={468} width={151} height={32} rx={4} fill="#f0241f" stroke="none" />
+        <path d="M419 665h162" strokeWidth={14} stroke="#3c3c42" />
+        {[146, 382, 618, 854].map((x) => (
+          <rect key={x} x={x - 96} y={722} width={192} height={220} rx={10} />
+        ))}
+        <g fill="#c8130e" stroke="none">
+          <text x={149} y={96}>Logo</text>
+          <text x={408} y={96}>Search</text>
+          <text x={340} y={408}>Headline</text>
+          <text x={240} y={493}>Button</text>
+          <text x={677} y={290}>Photo</text>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+function CodeStage() {
+  const tag = "text-[#ff8a80]";
+  const name = "text-neutral-400";
+  const value = "text-[#f3d9a4]";
+  return (
+    <pre className="h-full bg-[#101010] px-[6cqw] py-[5cqw] font-mono text-[2.75cqw] leading-[1.95] text-white">
+      <span className={tag}>{"<header>\n"}</span>
+      <span className={tag}>{"  <img "}</span>
+      <span className={name}>alt=</span>
+      <span className={value}>{'"Skin Nuit"'}</span>
+      <span className={tag}>{">\n  <input "}</span>
+      <span className={name}>placeholder=</span>
+      <span className={value}>{'"Search for products"'}</span>
+      <span className={tag}>{">\n</header>\n\n<section "}</span>
+      <span className={name}>class=</span>
+      <span className={value}>{'"hero"'}</span>
+      <span className={tag}>{">\n  <h1>"}</span>
+      Elevate your skincare rituals
+      <span className={tag}>{"</h1>\n  <a "}</span>
+      <span className={name}>href=</span>
+      <span className={value}>{'"/shop"'}</span>
+      <span className={tag}>{">"}</span>
+      View newly launched
+      <span className={tag}>{"</a>\n</section>\n\n"}</span>
+      {"@media (width < 768px) {\n"}
+      <span className={tag}>{"  .hero "}</span>
+      {"{ "}
+      <span className={name}>grid-template-columns: </span>
+      <span className={value}>1fr</span>
+      {"; }\n}"}
+      <span className="ml-1 inline-block h-[1.2em] w-[0.6em] translate-y-[0.2em] bg-red" />
+    </pre>
+  );
+}
+
+function LiveStage() {
+  return (
+    <div className="h-full bg-white">
+      <Image src="/images/skinnuit-desktop.webp" alt="" width={1440} height={3230} sizes="(min-width: 1024px) 820px, 90vw" className="w-full" />
+      <ul className="absolute bottom-[4cqw] right-[4cqw] grid gap-[1.6cqw] rounded-[3cqw] bg-black px-[4cqw] py-[3.2cqw] text-[max(14px,2.5cqw)] font-medium leading-tight text-white shadow-[0_20px_50px_rgb(0_0_0/0.35)]">
+        {["Updates", "Security checks", "Help after launch"].map((job) => (
+          <li key={job} className="flex items-center gap-[2cqw]">
+            <Icon name="shield" className="size-[max(18px,3.6cqw)] text-red" />
+            {job}
           </li>
         ))}
-      </ol>
-    </section>
+      </ul>
+    </div>
   );
 }
 
@@ -589,7 +710,10 @@ function Contact() {
                   LinkedIn
                 </a>
               </li>
-              <li>{contact.location}</li>
+              <li>
+                {contact.location}
+                <LocalTime className="ml-3" />
+              </li>
             </ul>
           </div>
           <p className="mt-20 flex justify-between gap-6 pb-28 text-sm lg:pb-10 lg:pr-20 font-medium lg:mt-28">

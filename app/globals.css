@@ -29,8 +29,6 @@
   --keyword: #ff4d46;
   --code: #ff8a80;
   --shade: 0.4;
-  /* Step numbers before they fill with water */
-  --vessel: #1e0807;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -43,7 +41,6 @@
   --keyword: #c8130e;
   --code: #9c120e;
   --shade: 0.12;
-  --vessel: #e3dcdc;
 }
 
 html {
@@ -228,13 +225,6 @@ html:has(.preloader[data-loading]) {
   .statement-text {
     font-size: min(6.9vw, 12svh, 112px);
   }
-}
-
-/* Step numbers, full by default */
-.fill-number {
-  color: transparent;
-  background: var(--vessel) var(--wave-red) repeat-x 0 -60px;
-  background-clip: text;
 }
 
 /* Skills wrap normally unless they can drift sideways (below) */
@@ -426,14 +416,63 @@ html:has(.preloader[data-loading]) {
       --to: 0%;
     }
 
-    .fill-number {
-      animation:
-        fill-number linear both,
-        water-slide 5s linear infinite;
-      animation-timeline: view(block), auto;
-      animation-range:
-        entry calc(60% + var(--i) * 12%) cover calc(42% + var(--i) * 5%),
-        normal;
+    /* From idea to launch: the window holds still while the stages flood over each other */
+    @media (width >= 64rem) and (height >= 600px) {
+      .process {
+        --pin: min(100svh, 1000px);
+        height: calc(var(--pin) * 3.4);
+        view-timeline: --process block;
+      }
+      .process-pin {
+        position: sticky;
+        top: max(0px, (100svh - var(--pin)) / 2);
+        height: var(--pin);
+        padding-block: 96px 32px;
+        grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 0.72fr) minmax(0, 1fr);
+        gap: 0 56px;
+      }
+      .process-pin > li {
+        display: contents;
+      }
+      .process-text {
+        grid-column: 1;
+        align-self: center;
+        padding-left: 36px;
+      }
+      .process-title {
+        font-size: min(11svh, 6.6vw, 104px);
+      }
+      .process-window {
+        grid-area: 1 / 2 / 5 / 3;
+        aspect-ratio: auto;
+      }
+      .process-pin > :not(:first-child) > * {
+        --end: calc(var(--i) * 30%);
+        animation: light-up linear both;
+        animation-timeline: --process;
+        animation-range: contain calc(var(--end) - 18%) contain var(--end);
+      }
+      .process-pin > :not(:first-child) > .process-window {
+        animation-name: stage-flood;
+        mask: var(--wave-red) repeat-x 0 -60px;
+      }
+      /* The line beside the steps fills as they are reached */
+      .process-pin::before,
+      .process-pin::after {
+        content: "";
+        position: absolute;
+        inset: 110px auto 46px 0;
+        width: 4px;
+        border-radius: 4px;
+        background: var(--line);
+      }
+      .process-pin::after {
+        background: var(--color-red);
+        transform-origin: top;
+        animation: line-fill linear both;
+        animation-timeline: --process;
+        animation-range: contain 0% contain 90%;
+      }
     }
   }
 }
@@ -508,12 +547,18 @@ html:has(.preloader[data-loading]) {
     transform: translateX(var(--to));
   }
 }
-@keyframes fill-number {
+@keyframes stage-flood {
   from {
-    background-position-y: 1em;
+    visibility: hidden;
+    mask-position: 0 var(--pin);
   }
   to {
-    background-position-y: -60px;
+    mask-position: 400px -60px;
+  }
+}
+@keyframes line-fill {
+  from {
+    transform: scaleY(0.2);
   }
 }
 @keyframes water-slide {
