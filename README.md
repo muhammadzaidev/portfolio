@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Muhammad Zaid: portfolio
 
-## Getting Started
+The portfolio website of Muhammad Zaid, a web developer in Lahore, Pakistan. It is a one-page site with dark and light themes, an AI chatbot and a contact form that sends email.
 
-First, run the development server:
+Built with Next.js 16, React 19, Tailwind CSS 4 and TypeScript.
+
+## Run it locally
+
+You need Node.js 20.9 or newer.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The site works without any keys, but the chatbot and the contact form need a file named `.env.local` in the project root:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+# Chatbot: https://console.groq.com/keys
+GROQ_API_KEY=your_groq_key
 
-## Learn More
+# Contact form: https://resend.com/api-keys
+RESEND_API_KEY=your_resend_key
+CONTACT_TO=you@example.com
+CONTACT_FROM=Your Name <form@your-verified-domain.com>
+```
 
-To learn more about Next.js, take a look at the following resources:
+Git ignores this file. Never commit it, and never add `NEXT_PUBLIC_` to these names, because that would send the keys to the browser.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Until you verify a domain in Resend, it only delivers to your own account's address, and `CONTACT_FROM` must use `onboarding@resend.dev`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Change the content
 
-## Deploy on Vercel
+| To change | Edit |
+| --- | --- |
+| Text, links, projects, reviews, FAQ, chatbot greeting | `app/content.ts` |
+| Theme colours and animations | `app/globals.css` |
+| Page sections and their order | `app/page.tsx` |
+| Chatbot behaviour | `app/api/chat/route.ts` |
+| Contact form email | `app/api/contact/route.ts` |
+| Images | `public/images/` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The chatbot reads its facts from `app/content.ts`, so it stays in step with the site.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy
+
+The chatbot and form run on the server, so the site needs hosting that runs Next.js, such as Vercel. Add the four variables above to the hosting settings, then deploy.
+
+To test a production build locally:
+
+```bash
+npm run build
+npm start
+```
