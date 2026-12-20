@@ -374,9 +374,6 @@ function StoreVisual() {
       <span className="absolute left-1/2 top-2 w-[210px] -translate-x-1/2 overflow-clip rounded-[34px] border-[7px] border-[#171717] bg-white transition duration-700 ease-out group-hover:-translate-y-3 lg:w-[250px]">
         <Image src="/images/skinnuit-phone.webp" alt="" width={780} height={1690} sizes="250px" className="w-full" />
       </span>
-      <span className="absolute left-[calc(50%+62px)] top-20 grid size-20 place-items-center rounded-full bg-red text-black shadow-[0_16px_40px_rgb(0_0_0/0.3)] transition duration-700 ease-out group-hover:scale-110 lg:left-[calc(50%+82px)] lg:size-24">
-        <Icon name="cart" className="size-9" />
-      </span>
     </span>
   );
 }
