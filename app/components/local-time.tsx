@@ -1,14 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { contact } from "../content";
-
-const clock = new Intl.DateTimeFormat("en-US", {
-  timeZone: contact.timeZone,
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
+import { useMemo, useSyncExternalStore } from "react";
 
 function subscribe(tick: () => void) {
   let timer: ReturnType<typeof setTimeout>;
@@ -24,7 +16,11 @@ function subscribe(tick: () => void) {
 }
 
 /** The time where Zaid is, whatever the visitor's own time zone. */
-export function LocalTime({ className = "" }: { className?: string }) {
+export function LocalTime({ timeZone, className = "" }: { timeZone: string; className?: string }) {
+  const clock = useMemo(
+    () => new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    [timeZone],
+  );
   const time = useSyncExternalStore(
     subscribe,
     () => clock.format(new Date()),

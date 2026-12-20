@@ -1,49 +1,90 @@
 import Image from "next/image";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { PostCard } from "./components/blog";
 import { ChatBot } from "./components/chat-bot";
+import { Footer } from "./components/footer";
 import { HeroTitle } from "./components/hero-title";
 import { LocalTime } from "./components/local-time";
 import { Preloader } from "./components/preloader";
 import { ProjectForm } from "./components/project-form";
 import { ReviewSlider } from "./components/review-slider";
+import { SiteGate } from "./components/site-gate";
 import { SiteNav } from "./components/site-nav";
 import { Icon, Spark } from "./components/svg-icons";
-import {
-  chat,
-  contact,
-  experience,
-  faqs,
-  hero,
-  processSteps,
-  projects,
-  quote,
-  rating,
-  reasons,
-  services,
-  skills,
-  statement,
-  stats,
-} from "./content";
+import type { Content } from "./content";
+import { getContent, getPosts, type Post } from "./lib/data";
+import { menuLinks, startLink } from "./lib/links";
 
-export default function Home() {
+export default async function Home() {
+  const [content, posts] = await Promise.all([getContent(), getPosts()]);
+  const { hero, contact, services, faq, form, chat, site } = content;
+  const start = startLink(content);
+  const sections: Record<string, ReactNode> = {
+    about: <Statement about={content.about} />,
+    projects: <Projects projects={content.projects} />,
+    experience: <Experience experience={content.experience} />,
+    services: <Services services={services} chat={chat} start={start} />,
+    process: <Process process={content.process} />,
+    why: <WhyMe why={content.why} hero={hero} contact={contact} services={services} />,
+    reviews: <Reviews reviews={content.reviews} />,
+    blog: <Blog blog={content.blog} posts={posts} />,
+    faq: <FaqAndForm faq={faq} form={form} services={services} contact={contact} />,
+  };
+  const { seo } = content;
+  // Tells Google who the site belongs to, and what it does.
+  const data = [
+    { "@context": "https://schema.org", "@type": "WebSite", name: site.title, url: seo.siteUrl },
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      name: `${hero.firstName} ${hero.lastName}`.trim(),
+      jobTitle: hero.role,
+      url: seo.siteUrl,
+      email: contact.email ? `mailto:${contact.email}` : undefined,
+      address: contact.location ? { "@type": "PostalAddress", addressLocality: contact.location } : undefined,
+      sameAs: contact.links.map(({ href }) => href).filter((href) => href.startsWith("http")),
+    },
+  ];
   return (
-    <>
-      <Preloader />
-      <SiteNav />
-      <Hero />
+    <SiteGate>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+      {site.preloader && <Preloader word={site.logo} role={hero.role} />}
+      <SiteNav logo={site.logo} button={site.button} links={menuLinks(content, posts.length > 0)} start={start} />
+      <Hero hero={hero} contact={contact} start={start} />
       <main>
-        <Statement />
-        <Projects />
-        <Experience />
-        <Services />
-        <Process />
-        <WhyMe />
-        <Reviews />
-        <FaqAndForm />
+        {content.layout.sections
+          .filter(({ visible }) => visible)
+          .map(({ id }) => (
+            <Fragment key={id}>{sections[id]}</Fragment>
+          ))}
       </main>
-      <Contact />
-      <ChatBot />
-    </>
+      <Footer contact={contact} />
+      {chat.on && <ChatBot chat={chat} name={hero.lastName || hero.firstName} phone={contact.phone} start={start} />}
+    </SiteGate>
+  );
+}
+
+/** Latest posts. Hidden until the first one is published. */
+function Blog({ blog, posts }: { blog: Content["blog"]; posts: Post[] }) {
+  if (!posts.length) return null;
+  return (
+    <section id="blog" className="shell py-24 lg:py-32">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <BigHeading>
+          {blog.heading} <span className="text-red">{blog.headingRed}</span>
+        </BigHeading>
+        <a href="/blog" className="mb-2 underline decoration-red decoration-2 underline-offset-8 transition hover:text-red">
+          Read all posts
+        </a>
+      </div>
+      <ul className="mt-14 grid gap-x-6 gap-y-12 md:grid-cols-2 lg:mt-20 lg:grid-cols-3">
+        {posts.slice(0, 3).map((post) => (
+          <li key={post.id} className="reveal">
+            <PostCard post={post} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -55,20 +96,20 @@ function BigHeading({ children }: { children: ReactNode }) {
   );
 }
 
-function Hero() {
+function Hero({ hero, contact, start }: { hero: Content["hero"]; contact: Content["contact"]; start: string }) {
   return (
     <header id="top" className="relative isolate overflow-clip">
       <div className="relative mx-auto max-w-[1440px] px-5 pt-24 lg:h-[clamp(760px,100svh,1000px)] lg:px-10 lg:pt-0">
         <div className="drift-title absolute inset-x-5 top-24 -z-20 lg:inset-x-10">
-          <HeroTitle text="PORTFOLIO" className="w-full" />
+          {hero.word && <HeroTitle text={hero.word} className="w-full" />}
         </div>
         {/* Darkens the bottom of the letters so the text over them stays readable */}
         <div aria-hidden className="absolute inset-x-0 bottom-0 -z-[15] hidden h-[62%] bg-linear-to-t from-ink from-35% to-transparent lg:block" />
 
         <div className="drift-photo relative -z-10 lg:absolute lg:inset-x-0 lg:bottom-0">
           <Image
-            src="/images/zaid.png"
-            alt="Muhammad Zaid"
+            src={hero.photo}
+            alt={`${hero.firstName} ${hero.lastName}`.trim()}
             width={870}
             height={1080}
             preload
@@ -78,7 +119,7 @@ function Hero() {
         </div>
 
         <div className="hero-intro hero-stagger relative -mt-40 lg:absolute lg:bottom-12 lg:left-10 lg:mt-0 lg:w-[430px]">
-          <p className="font-script text-6xl leading-none lg:text-7xl">Hello, I’m</p>
+          <p className="font-script text-6xl leading-none lg:text-7xl">{hero.greeting}</p>
           <h1 className="hero-name mt-1 font-display text-[clamp(52px,18.6vw,96px)] font-black uppercase leading-[0.88] xl:text-[116px]">
             {hero.firstName}
             <br />
@@ -87,24 +128,28 @@ function Hero() {
           <p className="mt-5 max-w-[340px] text-lg leading-snug text-soft">
             {hero.role}. {hero.tagline}
           </p>
+          {contact.clock && (
           <p className="mt-4 flex items-center gap-2.5 text-soft">
             <Icon name="clock" className="size-5 text-red" />
             <span>
-              {contact.city} time <LocalTime className="font-semibold text-fg" />
+              {contact.city} time <LocalTime timeZone={contact.timeZone} className="font-semibold text-fg" />
             </span>
           </p>
+          )}
           <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
-            <a href="#start" className="btn px-7 py-4">
-              Start a project
+            <a href={start} className="btn px-7 py-4">
+              {hero.primaryButton}
             </a>
-            <a href="#projects" className="underline decoration-red decoration-2 underline-offset-8 transition hover:text-red">
-              See my work
-            </a>
+            {hero.secondaryButton && (
+              <a href="#projects" className="underline decoration-red decoration-2 underline-offset-8 transition hover:text-red">
+                {hero.secondaryButton}
+              </a>
+            )}
           </div>
         </div>
 
         <dl className="hero-stagger mt-12 flex justify-between gap-5 pb-6 lg:absolute lg:bottom-28 lg:right-10 lg:mt-0 lg:flex-col lg:gap-6 lg:pb-0 min-[87.5rem]:flex-row min-[87.5rem]:gap-9">
-          {stats.map(({ value, label }) => (
+          {hero.stats.map(({ value, label }) => (
             <div key={label} className="flex flex-col-reverse justify-end gap-2">
               <dt className="max-w-[80px] text-sm leading-snug text-soft">{label}</dt>
               <dd className="font-display text-[clamp(44px,14vw,64px)] font-black leading-none">{value}</dd>
@@ -117,12 +162,12 @@ function Hero() {
 }
 
 /** A poster-sized sentence that holds still while its words and pictures light up. */
-function Statement() {
+function Statement({ about: { parts: statement, skills } }: { about: Content["about"] }) {
   const half = Math.ceil(skills.length / 2);
   type Part = { word: string; red?: boolean } | { image: string; portrait?: boolean };
   // One entry per word or picture, so each can light up in turn.
   const parts = statement.flatMap((part): Part[] =>
-    "image" in part ? [part] : part.text.split(" ").map((word) => ({ word, red: part.red })),
+    part.image ? [{ image: part.image, portrait: part.portrait }] : part.text.split(" ").map((word) => ({ word, red: part.red })),
   );
   return (
     <section aria-label="About me" className="overflow-x-clip pb-28 lg:pb-40">
@@ -173,27 +218,29 @@ function Statement() {
   );
 }
 
-function Projects() {
+function Projects({ projects }: { projects: Content["projects"] }) {
   const panel =
     "group relative flex h-[min(80svh,540px)] flex-col overflow-clip rounded-[28px] shadow-[0_-20px_60px_rgb(0_0_0/var(--shade))] lg:h-[min(80svh,740px)] lg:rounded-[40px]";
   return (
     <section id="projects" className="shell py-24 lg:py-32">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <BigHeading>
-          Selected <span className="text-red">work</span>
+          {projects.heading} <span className="text-red">{projects.headingRed}</span>
         </BigHeading>
-        <a
-          href="https://zaids.dev/portfolio/"
-          className="mb-2 underline decoration-red decoration-2 underline-offset-8 transition hover:text-red"
-        >
-          View all projects
-        </a>
+        {projects.linkLabel && projects.linkHref && (
+          <a
+            href={projects.linkHref}
+            className="mb-2 underline decoration-red decoration-2 underline-offset-8 transition hover:text-red"
+          >
+            {projects.linkLabel}
+          </a>
+        )}
       </div>
 
       {/* Each panel sticks, so the next one slides over it */}
       <ul className="mt-14 grid gap-6 lg:mt-20">
-        {projects.map((project, i) => (
-          <li key={project.href} className="sticky" style={{ top: 88 + i * 14 }}>
+        {projects.items.map((project, i) => (
+          <li key={i} className="sticky" style={{ top: 88 + Math.min(i, 6) * 14 }}>
             <a
               href={project.href}
               target="_blank"
@@ -202,8 +249,8 @@ function Projects() {
               style={{ background: project.color }}
             >
               <PanelText title={project.title} text={project.category} action="Visit site" />
-              {project.shots ? (
-                <LivePreview {...project.shots} />
+              {project.desktop ? (
+                <LivePreview desktop={project.desktop} phone={project.phone} />
               ) : (
                 // The mockup's white backdrop takes on the panel colour, and its grey floor runs on to the left
                 <span className="absolute -right-[5%] bottom-0 block w-[112%] mix-blend-multiply md:right-0 md:w-[76%] lg:w-[70%]">
@@ -263,42 +310,63 @@ function LivePreview({ desktop, phone }: { desktop: string; phone: string }) {
           />
         </span>
       </span>
-      <span className="absolute -bottom-10 right-4 z-20 w-[26%] max-w-[190px] overflow-clip rounded-[22px] border-[5px] border-[#171717] bg-white shadow-[0_30px_60px_rgb(0_0_0/0.4)] transition duration-700 ease-out group-hover:-translate-y-8 lg:-left-16 lg:right-auto lg:rounded-[30px] lg:border-[7px]">
-        <Image src={phone} alt="" width={780} height={1690} sizes="200px" className="w-full" />
-      </span>
+      {phone && (
+        <span className="absolute -bottom-10 right-4 z-20 w-[26%] max-w-[190px] overflow-clip rounded-[22px] border-[5px] border-[#171717] bg-white shadow-[0_30px_60px_rgb(0_0_0/0.4)] transition duration-700 ease-out group-hover:-translate-y-8 lg:-left-16 lg:right-auto lg:rounded-[30px] lg:border-[7px]">
+          <Image src={phone} alt="" width={780} height={1690} sizes="200px" className="w-full" />
+        </span>
+      )}
     </span>
   );
 }
 
-/** The current job, in the colours of the company's logo. */
-function Experience() {
-  const { years, role, company, logo, place, period, text } = experience;
+/** Jobs, each in the colours of the company's logo. */
+function Experience({ experience }: { experience: Content["experience"] }) {
   return (
     <section id="experience" className="shell py-24 lg:py-32">
       <BigHeading>
-        Work <span className="text-red">experience</span>
+        {experience.heading} <span className="text-red">{experience.headingRed}</span>
       </BigHeading>
-      <div className="reveal relative isolate mt-14 overflow-clip rounded-[28px] bg-[#1d1030] p-7 text-white lg:mt-20 lg:min-h-[640px] lg:rounded-[40px] lg:p-12">
+      <div className="mt-14 grid gap-5 lg:mt-20">
+        {experience.items.map((job, i) => (
+          <Job key={i} job={job} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Job({ job }: { job: Content["experience"]["items"][number] }) {
+  const { years, yearsLabel, role, company, logo, place, period, text, background, disc, discEnd } = job;
+  return (
+      <div
+        className="job reveal relative isolate overflow-clip rounded-[28px] p-7 text-white lg:min-h-[640px] lg:rounded-[40px] lg:p-12"
+        style={{ background }}
+      >
         {/* A giant version of the logo's disc rises behind the years */}
         <div
           aria-hidden
-          className="job-disc absolute -bottom-[150px] -right-[110px] -z-10 size-[440px] rounded-full bg-linear-to-t from-[#203058] via-[#5c2a68] to-[#b8327f] lg:-bottom-[150px] lg:-right-[90px] lg:size-[700px]"
+          className="job-disc absolute -bottom-[150px] -right-[110px] -z-10 size-[440px] rounded-full lg:-bottom-[150px] lg:-right-[90px] lg:size-[700px]"
+          style={{ background: `linear-gradient(${disc}, ${discEnd})` }}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
           <div className="flex items-center gap-5">
-            <span className="grid size-20 shrink-0 place-items-center rounded-full bg-white lg:size-28">
-              <Image src={logo} alt={`${company} logo`} width={137} height={136} className="size-[84%]" />
-            </span>
+            {logo && (
+              <span className="grid size-20 shrink-0 place-items-center overflow-clip rounded-full bg-white lg:size-28">
+                <Image src={logo} alt={`${company} logo`} width={137} height={136} className="size-[84%] object-contain" />
+              </span>
+            )}
             <p className="text-lg leading-snug text-white/80">
               <span className="block text-2xl font-semibold tracking-tight text-white lg:text-3xl">{company}</span>
               {place}
             </p>
           </div>
-          <p className="flex items-center gap-3 text-lg lg:self-start lg:pt-3">
-            <span aria-hidden className="size-2.5 rounded-full bg-[#ff6fb5]" />
-            {period}
-          </p>
+          {period && (
+            <p className="flex items-center gap-3 text-lg lg:self-start lg:pt-3">
+              <span aria-hidden className="size-2.5 rounded-full bg-white" />
+              {period}
+            </p>
+          )}
         </div>
 
         <h3 className="mt-14 font-display text-[clamp(72px,12.5vw,190px)] font-black uppercase leading-[0.85] lg:mt-20 lg:max-w-[5em]">
@@ -306,31 +374,36 @@ function Experience() {
         </h3>
         <p className="mt-7 max-w-[500px] text-lg leading-relaxed text-white/80">{text}</p>
 
-        <p className="mt-16 flex flex-col items-end text-right lg:absolute lg:bottom-12 lg:right-16 lg:mt-0">
-          <span className="font-display text-[190px] font-black leading-[0.78] lg:text-[clamp(300px,27vw,390px)]">{years}</span>
-          <span className="mt-5 text-xl font-medium tracking-tight lg:mt-8 lg:text-2xl">years and counting</span>
-        </p>
+        {years && (
+          <p className="mt-16 flex flex-col items-end text-right lg:absolute lg:bottom-12 lg:right-16 lg:mt-0">
+            <span className="font-display text-[190px] font-black leading-[0.78] lg:text-[clamp(300px,27vw,390px)]">{years}</span>
+            <span className="mt-5 text-xl font-medium tracking-tight lg:mt-8 lg:text-2xl">{yearsLabel}</span>
+          </p>
+        )}
       </div>
-    </section>
   );
 }
 
-function Services() {
+function Services({ services, chat, start }: { services: Content["services"]; chat: Content["chat"]; start: string }) {
   // Each service shows a small picture of the thing itself.
-  const visuals = { browser: <BrowserVisual />, cart: <StoreVisual />, chat: <ChatVisual />, shield: <CareVisual /> };
+  const visual = (icon: string, image: string) => {
+    if (icon === "browser") return <BrowserVisual image={image || "/images/fisio-desktop.webp"} />;
+    if (icon === "cart") return <StoreVisual image={image || "/images/skinnuit-phone.webp"} />;
+    return icon === "chat" ? <ChatVisual questions={chat.suggestions} /> : <CareVisual />;
+  };
   return (
     <section id="services" className="shell py-24 lg:py-32">
       <BigHeading>
-        What I can <span className="text-red">do for you</span>
+        {services.heading} <span className="text-red">{services.headingRed}</span>
       </BigHeading>
       <ul className="mt-14 grid grid-cols-1 gap-5 lg:mt-20 lg:grid-cols-12">
-        {services.map(({ icon, title, text }, i) => {
+        {services.items.map(({ icon, title, text, image }, i) => {
           const wide = i % 4 === 0 || i % 4 === 3;
           return (
-            <li key={title} className={`reveal ${wide ? "lg:col-span-7" : "lg:col-span-5"}`}>
+            <li key={i} className={`reveal ${wide ? "lg:col-span-7" : "lg:col-span-5"}`}>
               <a
-                href="#start"
-                className={`fill-card group flex h-full flex-col rounded-[28px] lg:rounded-[40px] ${i === 0 ? "bg-red text-black" : "bg-surface"}`}
+                href={start}
+                className={`fill-card group flex h-full flex-col rounded-[28px] lg:rounded-[40px] ${i === 0 ? "bg-red text-onred" : "bg-surface"}`}
               >
                 <span className="flex items-start justify-between gap-5 p-7 pb-0 lg:p-10 lg:pb-8">
                   <span className="transition-colors duration-300 group-hover:text-white">
@@ -339,12 +412,12 @@ function Services() {
                       {text}
                     </p>
                   </span>
-                  <span className={`hidden size-12 shrink-0 place-items-center rounded-full transition duration-500 sm:grid group-hover:-rotate-45 group-hover:bg-white group-hover:text-black lg:size-14 ${i === 0 ? "bg-black text-white" : "bg-red text-black"}`}>
+                  <span className={`hidden size-12 shrink-0 place-items-center rounded-full transition duration-500 sm:grid group-hover:-rotate-45 group-hover:bg-white group-hover:text-black lg:size-14 ${i === 0 ? "bg-black text-white" : "bg-red text-onred"}`}>
                     <Icon name="arrow" />
                   </span>
                 </span>
                 <span aria-hidden className={`relative mt-8 block lg:mt-auto lg:h-[330px] ${icon === "chat" ? "h-[330px]" : "h-[270px]"}`}>
-                  {visuals[icon]}
+                  {visual(icon, image)}
                 </span>
               </a>
             </li>
@@ -355,7 +428,7 @@ function Services() {
   );
 }
 
-function BrowserVisual() {
+function BrowserVisual({ image }: { image: string }) {
   return (
     <span className="absolute inset-x-7 bottom-0 top-2 overflow-clip rounded-t-2xl bg-white shadow-[0_20px_60px_rgb(0_0_0/0.3)] transition duration-700 ease-out group-hover:-translate-y-3 lg:inset-x-10">
       <span className="flex h-8 items-center gap-1.5 bg-[#171717] px-4">
@@ -363,27 +436,27 @@ function BrowserVisual() {
         <span className="size-2.5 rounded-full bg-neutral-500" />
         <span className="size-2.5 rounded-full bg-neutral-600" />
       </span>
-      <Image src="/images/fisio-desktop.webp" alt="" width={1440} height={3230} sizes="(min-width: 1024px) 720px, 90vw" className="w-full" />
+      <Image src={image} alt="" width={1440} height={3230} sizes="(min-width: 1024px) 720px, 90vw" className="w-full" />
     </span>
   );
 }
 
-function StoreVisual() {
+function StoreVisual({ image }: { image: string }) {
   return (
     <span className="absolute inset-0 overflow-clip">
       <span className="absolute left-1/2 top-2 w-[210px] -translate-x-1/2 overflow-clip rounded-[34px] border-[7px] border-[#171717] bg-white transition duration-700 ease-out group-hover:-translate-y-3 lg:w-[250px]">
-        <Image src="/images/skinnuit-phone.webp" alt="" width={780} height={1690} sizes="250px" className="w-full" />
+        <Image src={image} alt="" width={780} height={1690} sizes="250px" className="w-full" />
       </span>
     </span>
   );
 }
 
-function ChatVisual() {
+function ChatVisual({ questions: [first = "How long does a website take?", second = "Can you build an online store?"] }: { questions: string[] }) {
   return (
     <span className="absolute inset-x-7 bottom-7 flex flex-col gap-3 text-base leading-snug text-fg lg:inset-x-10 lg:bottom-10">
-      <span className="max-w-[88%] self-end rounded-3xl rounded-br-md bg-red px-5 py-3.5 text-black">{chat.suggestions[0]}</span>
+      <span className="max-w-[88%] self-end rounded-3xl rounded-br-md bg-red px-5 py-3.5 text-onred">{first}</span>
       <span className="max-w-[88%] self-start rounded-3xl rounded-bl-md bg-ink px-5 py-3.5">A standard business site usually takes 1-2 weeks.</span>
-      <span className="max-w-[88%] self-end rounded-3xl rounded-br-md bg-red px-5 py-3.5 text-black">{chat.suggestions[1]}</span>
+      <span className="max-w-[88%] self-end rounded-3xl rounded-br-md bg-red px-5 py-3.5 text-onred">{second}</span>
       <span className="flex gap-1.5 self-start rounded-3xl rounded-bl-md bg-ink px-5 py-4">
         {[0, 1, 2].map((i) => (
           <span key={i} className="chat-dot size-2 rounded-full bg-muted" style={{ animationDelay: `${i * 0.15}s` }} />
@@ -409,24 +482,24 @@ function CareVisual() {
 }
 
 /** One website, from notes to live. On large screens the window holds still and each stage floods over the last. */
-function Process() {
+function Process({ process }: { process: Content["process"] }) {
   const stages = [
-    { tab: "notes", view: <NotesStage /> },
+    { tab: "notes", view: <NotesStage notes={process.notes} /> },
     { tab: "wireframe", view: <WireframeStage /> },
     { tab: "index.html", view: <CodeStage /> },
-    { tab: "skinnuit.com", view: <LiveStage /> },
+    { tab: "skinnuit.com", view: <LiveStage support={process.support} /> },
   ];
   return (
     <section className="shell py-24 lg:py-32">
       <BigHeading>
-        From idea <span className="text-red">to launch</span>
+        {process.heading} <span className="text-red">{process.headingRed}</span>
       </BigHeading>
       <div className="process mt-14 lg:mt-20">
         <ol className="process-pin grid gap-x-8 gap-y-16 md:grid-cols-2">
-          {processSteps.map(({ title, text }, i) => {
+          {process.items.map(({ title, text }, i) => {
             const style = { "--i": i } as CSSProperties;
             return (
-              <li key={title} className="reveal flex flex-col justify-between gap-7">
+              <li key={i} className="reveal flex flex-col justify-between gap-7">
                 <div className="process-text" style={style}>
                   <h3 className="process-title flex items-baseline gap-[0.28em] font-display text-[64px] font-black uppercase leading-[0.9]">
                     <span className="text-red">{i + 1}</span>
@@ -456,12 +529,14 @@ function Process() {
   );
 }
 
-function NotesStage() {
+function NotesStage({ notes }: { notes: string[] }) {
   return (
-    <div className="flex h-full flex-col justify-evenly bg-red px-[8cqw] py-[4cqw] font-script text-[13.5cqw] leading-[0.95] text-black">
-      <p>Who is it for?</p>
-      <p className="pl-[12cqw]">What must it do?</p>
-      <p>When do we launch?</p>
+    <div className="flex h-full flex-col justify-evenly bg-red px-[8cqw] py-[4cqw] font-script text-[13.5cqw] leading-[0.95] text-onred">
+      {notes.map((note, i) => (
+        <p key={i} className={i % 2 ? "pl-[12cqw]" : ""}>
+          {note}
+        </p>
+      ))}
     </div>
   );
 }
@@ -480,12 +555,12 @@ function WireframeStage() {
         <path d="M505 222l420 380M925 222L505 602" strokeWidth={1.5} />
         <rect x={73} y={324} width={230} height={28} rx={14} />
         <path d="M73 382h188M73 410h248" strokeWidth={20} stroke="#3c3c42" />
-        <rect x={73} y={468} width={151} height={32} rx={4} fill="#f0241f" stroke="none" />
+        <rect x={73} y={468} width={151} height={32} rx={4} fill="var(--color-red)" stroke="none" />
         <path d="M419 665h162" strokeWidth={14} stroke="#3c3c42" />
         {[146, 382, 618, 854].map((x) => (
           <rect key={x} x={x - 96} y={722} width={192} height={220} rx={10} />
         ))}
-        <g fill="#c8130e" stroke="none">
+        <g className="fill-[#c8130e]" stroke="none">
           <text x={149} y={96}>Logo</text>
           <text x={408} y={96}>Search</text>
           <text x={340} y={408}>Headline</text>
@@ -532,12 +607,12 @@ function CodeStage() {
   );
 }
 
-function LiveStage() {
+function LiveStage({ support }: { support: string[] }) {
   return (
     <div className="h-full bg-white">
       <Image src="/images/skinnuit-desktop.webp" alt="" width={1440} height={3230} sizes="(min-width: 1024px) 820px, 90vw" className="w-full" />
-      <ul className="absolute bottom-[4cqw] right-[4cqw] grid gap-[1.6cqw] rounded-[3cqw] bg-black px-[4cqw] py-[3.2cqw] text-[max(14px,2.5cqw)] font-medium leading-tight text-white shadow-[0_20px_50px_rgb(0_0_0/0.35)]">
-        {["Updates", "Security checks", "Help after launch"].map((job) => (
+      <ul className="empty:hidden absolute bottom-[4cqw] right-[4cqw] grid gap-[1.6cqw] rounded-[3cqw] bg-black px-[4cqw] py-[3.2cqw] text-[max(14px,2.5cqw)] font-medium leading-tight text-white shadow-[0_20px_50px_rgb(0_0_0/0.35)]">
+        {support.map((job) => (
           <li key={job} className="flex items-center gap-[2cqw]">
             <Icon name="shield" className="size-[max(18px,3.6cqw)] text-red" />
             {job}
@@ -548,21 +623,23 @@ function LiveStage() {
   );
 }
 
-function WhyMe() {
+type WhyProps = Pick<Content, "why" | "hero" | "contact" | "services">;
+
+function WhyMe({ why, ...about }: WhyProps) {
   const tile = "reveal rounded-[28px] p-8 lg:rounded-[40px] lg:p-12";
   return (
     <section id="why" className="shell py-24 lg:py-32">
       <BigHeading>
-        Built to look good. <span className="text-red">Made to grow your business.</span>
+        {why.heading} <span className="text-red">{why.headingRed}</span>
       </BigHeading>
 
       <div className="mt-14 grid gap-5 lg:mt-20 lg:grid-cols-12">
-        <CodeCard />
+        <CodeCard {...about} />
 
-        <div className={`${tile} flex flex-col justify-between gap-12 bg-red text-black lg:col-span-5`}>
-          <p className="text-3xl font-medium leading-[1.15] tracking-tight lg:text-[40px]">{quote}</p>
+        <div className={`${tile} flex flex-col justify-between gap-12 bg-red text-onred lg:col-span-5`}>
+          <p className="text-3xl font-medium leading-[1.15] tracking-tight lg:text-[40px]">{why.quote}</p>
           <div className="flex items-end justify-between gap-6">
-            <p className="font-script text-8xl leading-[0.8]">Zaid</p>
+            <p className="font-script text-8xl leading-[0.8]">{why.signature}</p>
             <a href="#contact" aria-label="Go to contact" className="grid size-16 place-items-center rounded-full bg-black text-white transition hover:scale-110">
               <Icon name="arrow" className="size-6" />
             </a>
@@ -570,7 +647,7 @@ function WhyMe() {
         </div>
 
         <ul className={`${tile} grid gap-x-10 gap-y-9 bg-surface sm:grid-cols-2 lg:col-span-12 lg:grid-cols-4`}>
-          {reasons.map(({ title, text }) => (
+          {why.items.map(({ title, text }) => (
             <li key={title}>
               <Spark className="twinkle size-6 text-red" />
               <h3 className="mt-4 text-xl font-semibold tracking-tight">{title}</h3>
@@ -584,7 +661,7 @@ function WhyMe() {
 }
 
 /** A code editor window that introduces Zaid the way a developer would. */
-function CodeCard() {
+function CodeCard({ hero, contact, services }: Omit<WhyProps, "why">) {
   const key = "text-muted";
   const value = "text-code";
   return (
@@ -593,7 +670,7 @@ function CodeCard() {
         <span className="size-3 rounded-full bg-red" />
         <span className="size-3 rounded-full bg-neutral-600" />
         <span className="size-3 rounded-full bg-neutral-700" />
-        <span className="ml-3 font-mono text-sm text-muted">zaid.ts</span>
+        <span className="ml-3 font-mono text-sm text-muted">{(hero.lastName || hero.firstName).toLowerCase()}.ts</span>
       </div>
       <pre className="whitespace-pre-wrap p-8 font-mono text-[13px] leading-7 sm:text-base sm:leading-8 lg:px-12 lg:py-10">
         <code>
@@ -606,7 +683,7 @@ function CodeCard() {
           {",\n"}
           <span className={key}>{"  builds: "}</span>
           {"[\n"}
-          {services.map(({ title }) => (
+          {services.items.map(({ title }) => (
             <span key={title}>
               <span className={value}>{`    "${title}"`}</span>
               {",\n"}
@@ -624,48 +701,56 @@ function CodeCard() {
   );
 }
 
-function Reviews() {
+function Reviews({ reviews }: { reviews: Content["reviews"] }) {
+  if (!reviews.items.length) return null;
   return (
     <section id="reviews" className="py-24 lg:py-32">
       <div className="shell flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <BigHeading>
-          Clients <span className="text-red">say it best</span>
+          {reviews.heading} <span className="text-red">{reviews.headingRed}</span>
         </BigHeading>
+        {reviews.rating && (
         <p className="reveal flex items-end gap-4 pb-1">
-          <span className="font-display text-7xl font-black leading-[0.8]">{rating}</span>
+          <span className="font-display text-7xl font-black leading-[0.8]">{reviews.rating}</span>
           <span className="leading-tight text-soft">
             out of 5,
             <br />
             rated by clients
           </span>
         </p>
+        )}
       </div>
-      <ReviewSlider />
+      <ReviewSlider reviews={reviews.items} />
     </section>
   );
 }
 
-function FaqAndForm() {
+function FaqAndForm({ faq, form, services, contact }: Pick<Content, "faq" | "form" | "services" | "contact">) {
+  const both = form.on && faq.items.length > 0;
+  if (!form.on && !faq.items.length) return null;
   return (
-    <section className="shell grid items-start gap-24 py-24 lg:grid-cols-[1fr_1.1fr] lg:gap-20 lg:py-32">
+    <section className={`shell grid items-start gap-24 py-24 lg:gap-20 lg:py-32 ${both ? "lg:grid-cols-[1fr_1.1fr]" : ""}`}>
+      {form.on && (
       <div id="start" className="scroll-mt-28 lg:order-2">
         <h2 className="reveal text-balance font-display text-[clamp(52px,6.4vw,96px)] font-black uppercase leading-[0.9]">
-          Tell me <span className="text-red">your idea</span>
+          {form.heading} <span className="text-red">{form.headingRed}</span>
         </h2>
         <div className="mt-10">
-          <ProjectForm />
+          <ProjectForm form={form} services={services.items.map(({ title }) => title)} contact={contact} />
         </div>
       </div>
+      )}
+      {faq.items.length > 0 && (
       <div id="faq" className="scroll-mt-28">
         <h2 className="reveal text-balance font-display text-[clamp(52px,6.4vw,96px)] font-black uppercase leading-[0.9]">
-          Questions, <span className="text-red">answered</span>
+          {faq.heading} <span className="text-red">{faq.headingRed}</span>
         </h2>
         <div className="mt-8">
-          {faqs.map(({ question, answer }, i) => (
-            <details key={question} name="faq" open={i === 0} className="group border-b border-line last:border-0">
+          {faq.items.map(({ question, answer }, i) => (
+            <details key={i} name="faq" open={i === 0} className="group border-b border-line last:border-0">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-6 text-xl font-medium tracking-tight transition hover:text-red [&::-webkit-details-marker]:hidden">
                 {question}
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface transition duration-300 group-open:rotate-45 group-open:bg-red group-open:text-black">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface transition duration-300 group-open:rotate-45 group-open:bg-red group-open:text-onred">
                   <Icon name="plus" />
                 </span>
               </summary>
@@ -674,53 +759,7 @@ function FaqAndForm() {
           ))}
         </div>
       </div>
+      )}
     </section>
-  );
-}
-
-/** The water wins: the page ends fully flooded. */
-function Contact() {
-  const link = "underline decoration-2 underline-offset-8 transition hover:text-white";
-  return (
-    <footer id="contact" className="relative overflow-clip pt-28 text-black">
-      <div aria-hidden className="footer-wave h-[60px]" />
-      <div className="-mt-px bg-red">
-        <div className="shell pt-12 lg:pt-20">
-          <h2 className="font-display text-[clamp(72px,15.5vw,236px)] font-black uppercase leading-[0.87]">
-            Let’s work together
-          </h2>
-          <div className="mt-14 grid gap-10 lg:mt-24 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-            <a
-              href={`mailto:${contact.email}`}
-              className="w-fit text-[clamp(34px,5.6vw,80px)] font-semibold leading-none tracking-[-0.04em] transition hover:text-white"
-            >
-              {contact.email}
-            </a>
-            <ul className="flex flex-wrap gap-x-9 gap-y-4 text-lg font-medium lg:justify-end">
-              <li>
-                <a href={`tel:${contact.phone}`} className={link}>
-                  {contact.phone}
-                </a>
-              </li>
-              <li>
-                <a href={contact.linkedin} className={link}>
-                  LinkedIn
-                </a>
-              </li>
-              <li>
-                {contact.location}
-                <LocalTime className="ml-3" />
-              </li>
-            </ul>
-          </div>
-          <p className="mt-20 flex justify-between gap-6 pb-28 text-sm lg:pb-10 lg:pr-20 font-medium lg:mt-28">
-            <span>© 2026 Zaids Dev</span>
-            <a href="#top" className={link}>
-              Back to top
-            </a>
-          </p>
-        </div>
-      </div>
-    </footer>
   );
 }

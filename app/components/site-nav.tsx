@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { navLinks } from "../content";
 import { ThemeToggle } from "./theme-toggle";
 
 /** Floating menu. It stays in view and marks the section being read. */
-export function SiteNav() {
+type NavLink = { label: string; href: string };
+
+export function SiteNav({ logo, button, links, start, home = "#top" }: { logo: string; button: string; links: NavLink[]; start: string; home?: string }) {
   const [current, setCurrent] = useState("");
   const menu = useRef<HTMLDivElement>(null);
 
@@ -21,29 +22,30 @@ export function SiteNav() {
       },
       { rootMargin: "-50% 0px -50% 0px" },
     );
-    for (const { href } of navLinks) {
-      const section = document.querySelector(href);
+    for (const { href } of links) {
+      if (!href.startsWith("#") || href === "#") continue;
+      const section = document.getElementById(href.slice(1));
       if (section) observer.observe(section);
     }
     return () => observer.disconnect();
-  }, []);
+  }, [links]);
 
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-4 top-4 z-40 mx-auto flex max-w-[860px] items-center justify-between gap-4 rounded-full bg-surface/80 p-2 pl-5 shadow-[0_12px_40px_rgb(0_0_0/var(--shade))] sm:pl-6 backdrop-blur-xl"
+      className="fixed inset-x-4 top-4 z-40 mx-auto flex max-w-[960px] items-center justify-between gap-4 rounded-full bg-surface/80 p-2 pl-5 shadow-[0_12px_40px_rgb(0_0_0/var(--shade))] sm:pl-6 backdrop-blur-xl"
     >
-      <a href="#top" aria-label="Zaid, back to top" className="font-display text-2xl font-black leading-none">
-        ZAID<span className="text-red">.</span>
+      <a href={home} aria-label={`${logo}, back to top`} className="font-display text-2xl font-black leading-none">
+        {logo}<span className="text-red">.</span>
       </a>
 
       <ul className="hidden items-center lg:flex">
-        {navLinks.map(({ label, href }) => (
+        {links.map(({ label, href }) => (
           <li key={href}>
             <a
               href={href}
               aria-current={current === href ? "true" : undefined}
-              className="block rounded-full px-4 py-2.5 text-sm text-soft transition hover:text-fg aria-[current]:bg-fg/12 aria-[current]:text-fg"
+              className="block rounded-full px-4 py-2.5 text-sm text-soft transition hover:text-fg aria-[current]:bg-fg/12 aria-[current]:text-fg whitespace-nowrap"
             >
               {label}
             </a>
@@ -53,8 +55,8 @@ export function SiteNav() {
 
       <div className="flex items-center gap-2">
         <ThemeToggle />
-        <a href="#start" className="btn px-4 py-2.5 text-sm max-[379px]:hidden sm:px-5">
-          Start a project
+        <a href={start} className="btn px-4 py-2.5 text-sm max-[379px]:hidden sm:px-5">
+          {button}
         </a>
         <button
           type="button"
@@ -70,7 +72,7 @@ export function SiteNav() {
         id="menu"
         popover="auto"
         data-lenis-prevent
-        className="menu-sheet fixed inset-x-3 bottom-auto top-3 m-0 w-auto rounded-[28px] bg-red p-7 text-black"
+        className="menu-sheet fixed inset-x-3 bottom-auto top-3 m-0 w-auto rounded-[28px] bg-red p-7 text-onred"
       >
         <button
           type="button"
@@ -81,7 +83,7 @@ export function SiteNav() {
           Close
         </button>
         <ul className="mt-4">
-          {[...navLinks, { label: "Contact", href: "#contact" }].map(({ label, href }) => (
+          {[...links, { label: "Contact", href: "#contact" }].map(({ label, href }) => (
             <li key={href}>
               <a
                 href={href}

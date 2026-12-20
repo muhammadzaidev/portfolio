@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { hero } from "../content";
 
 const MIN_MS = 1100; // long enough to see the screen flood
 const MAX_MS = 5000; // never hold a visitor on a slow connection longer than this
@@ -20,7 +19,7 @@ const pageLoaded = () =>
  * everything has really loaded. The hero animations wait for it too, and
  * globals.css hides it after 8 seconds even if this script never runs.
  */
-export function Preloader() {
+export function Preloader({ word, role }: { word: string; role: string }) {
   const [loading, setLoading] = useState(true);
   const root = useRef<HTMLDivElement>(null);
 
@@ -65,22 +64,24 @@ export function Preloader() {
         {loading ? "Loading" : ""}
       </p>
       {/* The same face twice: dry, and under water. The wave decides which one shows. */}
-      <Face className="text-fg" />
-      <Face className="preloader-water bg-red text-black" />
+      <Face word={word} role={role} className="text-fg" />
+      <Face word={word} role={role} className="preloader-water bg-red text-onred" />
       <span aria-hidden className="preloader-edge absolute inset-x-0 top-full h-[60px]" />
     </div>
   );
 }
 
-function Face({ className }: { className: string }) {
+function Face({ word, role, className }: { word: string; role: string; className: string }) {
+  // Longer names get smaller letters, so the word always fits.
+  const size = Math.min(56, 224 / Math.max(word.length, 1));
   return (
     <div aria-hidden className={`absolute inset-0 overflow-clip ${className}`}>
-      <p className="absolute inset-0 grid place-items-center font-display text-[min(56vw,78vh)] font-black leading-none">ZAID</p>
+      <p className="absolute inset-0 grid place-items-center font-display font-black leading-none" style={{ fontSize: `min(${size}vw, 78vh)` }}>{word}</p>
       <p className="absolute bottom-6 left-5 font-display text-[clamp(64px,9vw,128px)] font-black leading-[0.8] tabular-nums lg:bottom-10 lg:left-10">
         <span data-count>0</span>
       </p>
       <p className="absolute bottom-6 right-5 max-w-[180px] text-right leading-snug lg:bottom-10 lg:right-10">
-        {hero.role}
+        {role}
       </p>
     </div>
   );

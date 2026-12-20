@@ -7,8 +7,8 @@ export function HeroTitle({ text, className = "" }: { text: string; className?: 
     <svg aria-hidden viewBox="0 0 1000 440" className={`hero-title font-display font-black ${className}`}>
       <defs>
         <linearGradient id="hero-title-fade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="209">
-          <stop offset="0.1" stopColor="#f0241f" />
-          <stop offset="0.95" stopColor="#f0241f" stopOpacity="0" />
+          <stop offset="0.1" stopColor="var(--color-red)" />
+          <stop offset="0.95" stopColor="var(--color-red)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <text

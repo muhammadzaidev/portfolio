@@ -9,7 +9,18 @@
   --color-surface: var(--surface); /* cards and menu */
   --color-keyword: var(--keyword); /* code card */
   --color-code: var(--code);
-  --color-red: #f0241f;
+  --color-red: var(--accent); /* main colour, set in /admin */
+  --color-onred: var(--on-accent); /* text on it */
+  /* Status and charts in the admin panel. Status colours always come with an icon. */
+  --color-good: #0aac23;
+  --color-warn: #fbb315;
+  --color-bad: #dc3c3d;
+  --color-good-text: var(--good-text);
+  --color-warn-text: var(--warn-text);
+  --color-bad-text: var(--bad-text);
+  --color-series: var(--series);
+  --color-grid: var(--grid);
+  --color-axis: var(--axis);
   --font-sans: var(--font-instrument), Arial, sans-serif;
   --font-display: var(--font-big-shoulders), Impact, sans-serif;
   --font-script: var(--font-signature), cursive;
@@ -19,6 +30,8 @@
 
 /* The two themes. Red panels, buttons and the footer are the same in both. */
 :root {
+  --accent: #f0241f;
+  --on-accent: #000000;
   color-scheme: dark;
   --ink: #080808;
   --fg: #ffffff;
@@ -29,6 +42,12 @@
   --keyword: #ff4d46;
   --code: #ff8a80;
   --shade: 0.4;
+  --good-text: #53c556;
+  --warn-text: #fbb315;
+  --bad-text: #f07070;
+  --series: #338ced;
+  --grid: #303030;
+  --axis: #474747;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -41,6 +60,12 @@
   --keyword: #c8130e;
   --code: #9c120e;
   --shade: 0.12;
+  --good-text: #006c10;
+  --warn-text: #7a4f00;
+  --bad-text: #b42324;
+  --series: #257de0;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
 }
 
 html {
@@ -68,7 +93,7 @@ body {
   cursor: pointer;
   border-radius: 999px;
   background: var(--color-red);
-  color: #000;
+  color: var(--color-onred);
   font-weight: 600;
   white-space: nowrap;
   text-align: center;
@@ -339,20 +364,13 @@ html:has(.preloader[data-loading]) {
 
   /* Sections, tied to scroll position */
   @supports (animation-timeline: view()) {
-    .reveal,
-    .reveal-row > * {
+    .reveal {
       animation-name: reveal;
       animation-duration: auto;
       animation-timing-function: ease-out;
       animation-fill-mode: both;
       animation-timeline: view(block);
       animation-range: entry calc(var(--i, 0) * 15%) entry calc(70% + var(--i, 0) * 15%);
-    }
-    .reveal-row > :nth-child(3n + 2) {
-      --i: 1;
-    }
-    .reveal-row > :nth-child(3n + 3) {
-      --i: 2;
     }
     .job-disc {
       animation: disc-rise linear both;
@@ -585,4 +603,89 @@ html:has(.preloader[data-loading]) {
   50% {
     transform: rotate(90deg) scale(0.65);
   }
+}
+
+/* Blog posts */
+.article {
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.article > * + * {
+  margin-top: 1.4em;
+}
+.article :is(h1, h2, h3) {
+  margin-top: 2em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.article :is(h1, h2) {
+  font-size: 1.75em;
+}
+.article h3 {
+  font-size: 1.3em;
+}
+.article > :first-child {
+  margin-top: 0;
+}
+.article a {
+  text-decoration: underline;
+  text-decoration-color: var(--color-red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.article :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.article ul {
+  list-style: disc;
+}
+.article ol {
+  list-style: decimal;
+}
+.article li + li {
+  margin-top: 0.5em;
+}
+.article li::marker {
+  color: var(--color-red);
+}
+.article blockquote {
+  font-size: 1.35em;
+  line-height: 1.4;
+  padding-left: 1.2em;
+  border-left: 4px solid var(--color-red);
+}
+.article img {
+  width: 100%;
+  border-radius: 24px;
+}
+.article code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.88em;
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+  background: var(--surface);
+}
+.article pre {
+  overflow-x: auto;
+  padding: 1.4em;
+  border-radius: 20px;
+  background: #101010;
+  color: #fff;
+  line-height: 1.6;
+}
+.article pre code {
+  padding: 0;
+  background: none;
+}
+.article table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.article :is(th, td) {
+  padding: 0.6em 1em 0.6em 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
 }

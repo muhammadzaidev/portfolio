@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { chat, contact } from "../content";
+import type { Content } from "../content";
 import { Icon } from "./svg-icons";
 
 type Message = { role: "user" | "assistant"; content: string };
 
-const whatsapp = `https://wa.me/${contact.phone.replace(/\D/g, "")}`;
+type Props = { chat: Content["chat"]; name: string; phone: string; start: string };
 
-export function ChatBot() {
+export function ChatBot({ chat, name, phone, start }: Props) {
+  const whatsapp = `https://wa.me/${phone.replace(/\D/g, "")}`;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -67,8 +68,8 @@ export function ChatBot() {
       }
       setError(
         e instanceof Error && e.message === "busy"
-          ? "I’m getting a lot of questions right now. Please try again in a few minutes, or message Zaid on WhatsApp."
-          : "Sorry, I couldn’t answer that. Please try again, or message Zaid on WhatsApp.",
+          ? `I’m getting a lot of questions right now. Please try again in a few minutes, or message ${name} on WhatsApp.`
+          : `Sorry, I couldn’t answer that. Please try again, or message ${name} on WhatsApp.`,
       );
     } finally {
       setWaiting(false);
@@ -87,13 +88,13 @@ export function ChatBot() {
       {open && (
         <section
           role="dialog"
-          aria-label="Chat with Zaid’s AI assistant"
+          aria-label={`Chat with ${name}’s AI assistant`}
           onKeyDown={(e) => e.key === "Escape" && close()}
           className="chat-panel fixed inset-x-3 bottom-3 z-45 flex h-[min(640px,calc(100dvh-24px))] flex-col overflow-clip rounded-[28px] bg-surface shadow-[0_24px_80px_rgb(0_0_0/0.45)] sm:left-auto sm:right-6 sm:bottom-6 sm:h-[min(640px,calc(100dvh-112px))] sm:w-[400px]"
         >
-          <header className="relative bg-red px-6 pb-9 pt-5 text-black">
+          <header className="relative bg-red px-6 pb-9 pt-5 text-onred">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-display text-4xl font-black uppercase leading-none">Ask me anything</h2>
+              <h2 className="font-display text-4xl font-black uppercase leading-none">{chat.title}</h2>
               <button
                 type="button"
                 onClick={close}
@@ -103,7 +104,7 @@ export function ChatBot() {
                 <Icon name="plus" className="size-5 rotate-45" />
               </button>
             </div>
-            <p className="mt-1 text-sm font-medium">Zaid’s AI assistant. It can make mistakes.</p>
+            <p className="mt-1 text-sm font-medium">{name}’s AI assistant. It can make mistakes.</p>
             <span aria-hidden className="chat-wave absolute inset-x-0 bottom-0 h-5" />
           </header>
 
@@ -119,7 +120,7 @@ export function ChatBot() {
             <p className={`${bubble} self-start bg-fg/8`}>{chat.greeting}</p>
 
             {messages.map(({ role, content }, i) => (
-              <p key={i} className={`${bubble} ${role === "user" ? "self-end bg-red text-black" : "self-start bg-fg/8"}`}>
+              <p key={i} className={`${bubble} ${role === "user" ? "self-end bg-red text-onred" : "self-start bg-fg/8"}`}>
                 {content}
               </p>
             ))}
@@ -149,7 +150,7 @@ export function ChatBot() {
                     <button
                       type="button"
                       onClick={() => ask(question)}
-                      className="cursor-pointer rounded-full border border-fg/25 px-4 py-2.5 text-left text-sm transition hover:border-red hover:bg-red hover:text-black"
+                      className="cursor-pointer rounded-full border border-fg/25 px-4 py-2.5 text-left text-sm transition hover:border-red hover:bg-red hover:text-onred"
                     >
                       {question}
                     </button>
@@ -175,17 +176,17 @@ export function ChatBot() {
                 type="submit"
                 disabled={waiting || !draft.trim()}
                 aria-label="Send"
-                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-red text-black transition hover:scale-105 disabled:cursor-default disabled:bg-fg/10 disabled:text-muted disabled:hover:scale-100"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-red text-onred transition hover:scale-105 disabled:cursor-default disabled:bg-fg/10 disabled:text-muted disabled:hover:scale-100"
               >
                 <Icon name="arrow" className="size-5 -rotate-90" />
               </button>
             </div>
             <p className="mt-3 flex justify-center gap-6 pb-1 text-sm text-soft">
-              <a href="#start" onClick={() => setOpen(false)} className="underline decoration-red decoration-2 underline-offset-4 hover:text-fg">
+              <a href={start} onClick={() => setOpen(false)} className="underline decoration-red decoration-2 underline-offset-4 hover:text-fg">
                 Start a project
               </a>
               <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="underline decoration-red decoration-2 underline-offset-4 hover:text-fg">
-                WhatsApp Zaid
+                WhatsApp {name}
               </a>
             </p>
           </form>
